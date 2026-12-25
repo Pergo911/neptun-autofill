@@ -54,7 +54,7 @@ Research into open-source Firefox extensions that automatically fill (and option
 #### Firefox Built-in Password Manager
 - **License:** Mozilla Public License 2.0 (MPL-2.0) — built into Firefox, no add-on required.
 - **Capabilities:** Automatically fills saved usernames and passwords on page load by default (`about:config` preference `signon.autofillForms = true`, also controlled via **Settings → Privacy & Security → Passwords → Autofill logins and passwords**).
-- **Useful `about:config` flag:** Setting `signon.autofillForms.autocompleteOff` to `false` tells Firefox to autofill even when a site explicitly sets `autocomplete="off"` on its login form.
+- **Relevant `about:config` flag:** `signon.autofillForms.autocompleteOff` defaults to `true`, which tells Firefox to autofill even when a site sets `autocomplete="off"` on its login form (setting it to `false` *disables* autofill on `autocomplete="off"` fields).
 - **Auto-submit:** Not supported.
 
 ---
@@ -83,3 +83,17 @@ Most modern password managers disable auto-fill on page load by default—and re
 2. **Broken login flows:** Auto-submit frequently causes infinite redirect loops or failed attempts on sites with CAPTCHAs, SSO redirects, or multi-step MFA prompts.
 
 **Practical recommendation:** If you enable auto-fill on page load (or auto-submit), enable it **only per-site** for specific low-risk sites that annoyingly expire sessions (using **Bitwarden's** per-item override or **Kee's** per-entry override) rather than globally across banking or primary email accounts.
+
+---
+
+## Automatic (Zero-Click) TOTP Autofill Findings
+
+Primary-source verification of open-source Firefox options for automating the 2FA / TOTP step without manual clicks:
+
+| Solution | License | Zero-Click TOTP Autofill | Primary-Source Notes |
+| :--- | :--- | :--- | :--- |
+| **KeePassXC-Browser** | GPL-3.0-only | **Yes** | `content/totp-field.js` implements `TOTPFieldIcon.prototype.autoFillSingleTotp` (enabled via the `autoFillSingleTotp` setting), matching single-credential entries on fields detected via `acceptedOTPFields` (including `two-factor` and `code`) and `MutationObserver`. Requires installing and running the KeePassXC desktop app with an unlocked `.kdbx` vault. |
+| **Authenticator** (`authenticator@mymindstorm`) | MIT | **No** (1-hotkey / click) | `manifests/manifest-firefox.json` requests only `activeTab` (no persistent host permissions or static content scripts). Its `pastecode` handler fills matched OTP fields only after a user-triggered toolbar click or `commands.autofill` keyboard shortcut. |
+| **Bitwarden** / **Proton Pass** | GPL-3.0 | **No** | Intentionally disables zero-click TOTP injection on page load to protect against hidden/phishing fields; requires a shortcut or inline click (`Ctrl+Shift+L` with auto-copy TOTP in Bitwarden, or inline "Copy & fill" in Proton Pass). |
+| **Kee** | GPL-2.0-only | **Manual config** | Requires KeePass 2 + KeePassRPC + per-entry `{TIMEOTP}` custom field mapping and text-field ID include-list entries ([`kee-org/browser-addon#335`](https://github.com/kee-org/browser-addon/issues/335)). |
+| **Violentmonkey + WebCrypto TOTP** | MIT | **Yes** (site-scoped) | Uses `@inject-into content` (isolated Firefox content-script sandbox) + `GM_getValue`/`GM_setValue` + native `crypto.subtle` HMAC-SHA1/256/512 (RFC 6238). Zero extra apps or extensions, but stores the TOTP seed unencrypted in Violentmonkey's local profile storage (collapsing 2FA to 1FA on that machine). |
