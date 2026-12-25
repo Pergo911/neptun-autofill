@@ -4,8 +4,9 @@ A Violentmonkey userscript for `https://neptun-ws01.uni-pannon.hu/hallgato/login
 
 ## Files
 
-- [`neptun-autofill.user.js`](./neptun-autofill.user.js) — Violentmonkey userscript (`v2.0.0`, `@inject-into content`) that:
-  - Removes `readonly="true"` from `#userName` at `document-start` so Firefox's built-in Password Manager can autofill on page load.
+- [`neptun-autofill.user.js`](./neptun-autofill.user.js) — Violentmonkey userscript (`v2.1.0`, `@inject-into content`) that:
+  - Matches `/hallgato*` (including `/hallgato` SPA redirects and session-expiry redirects back to `/hallgato/login`), gating login automation strictly to `/hallgato/login`.
+  - Removes `readonly="true"` from `#userName` at `document-start` so Firefox's built-in Password Manager can autofill on page load or SPA navigation.
   - Auto-submits the login form once both username and password are populated (guarded against manual typing via `keydown`).
   - Focuses the 2FA code input (`#two-factor-qr-code-input-form-input`) when the Angular Material dialog (`neptun-two-factor-dialog-content`) opens.
   - Optionally generates a 6-digit RFC 6238 TOTP code locally using the browser's built-in WebCrypto API (`crypto.subtle`) from a secret you store privately in Violentmonkey (`GM_setValue`), waits past the last 3 seconds of an expiring 30-second window, populates the Angular `mask="000000"` field, and submits once (never retries in a loop on rejected codes).

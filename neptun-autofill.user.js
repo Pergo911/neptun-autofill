@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Neptun Uni-Pannon Auto-Fill & Auto-Login
 // @namespace    https://neptun-ws01.uni-pannon.hu/
-// @version      2.0.0
+// @version      2.1.0
 // @description  Removes readonly="true" on Neptun's username field so Firefox Password Manager autofills on page load, submits login, and automatically generates, fills, and submits the 6-digit TOTP code via WebCrypto.
-// @match        https://neptun-ws01.uni-pannon.hu/hallgato/login*
+// @match        https://neptun-ws01.uni-pannon.hu/hallgato*
 // @run-at       document-start
 // @inject-into  content
 // @grant        GM_getValue
@@ -37,7 +37,44 @@
   let autoOtpInFlight = false;
   let loginTimer = null;
   let otpTimer = null;
+  let pollTimer = null;
   let lastSubmittedOtp = null;
+  let wasOnLoginRoute = false;
+
+  function isLoginRoute() {
+    return /^\/hallgato\/login(\/|$)/i.test(location.pathname);
+  }
+
+  function resetLoginState() {
+    clearTimeout(loginTimer);
+    clearTimeout(otpTimer);
+    clearInterval(pollTimer);
+    loginTimer = null;
+    otpTimer = null;
+    pollTimer = null;
+    loginSubmitted = false;
+    userTyped = false;
+    otpUserTyped = false;
+    autoOtpAttempted = false;
+    autoOtpInFlight = false;
+    lastSubmittedOtp = null;
+  }
+
+  function startLoginPoll() {
+    clearInterval(pollTimer);
+    const startTime = Date.now();
+    pollTimer = setInterval(() => {
+      if (!isLoginRoute()) {
+        syncRouteAndAttach();
+        return;
+      }
+      attachListeners();
+      if (lastSubmittedOtp || Date.now() - startTime > 30000) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }, 250);
+  }
 
   function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -391,6 +428,8 @@
 
   function attachListeners() {
     const userInput = unlockUsernameField();
+    if (!isLoginRoute()) return;
+
     const passInput = document.querySelector(PASS_SELECTOR);
 
     for (const el of [userInput, passInput]) {
@@ -415,10 +454,32 @@
     tryAutoSubmitOtp();
   }
 
+  function syncRouteAndAttach() {
+    if (isLoginRoute()) {
+      if (!wasOnLoginRoute) {
+        wasOnLoginRoute = true;
+        resetLoginState();
+        startLoginPoll();
+      }
+      attachListeners();
+      return;
+    }
+
+    if (wasOnLoginRoute) {
+      wasOnLoginRoute = false;
+      resetLoginState();
+    }
+
+    // Angular's deferred URL update may render the login form right before updating pathname to /hallgato/login
+    if (document.getElementById('password-form-password')) {
+      unlockUsernameField();
+    }
+  }
+
   registerMenuCommands();
 
   const observer = new MutationObserver(() => {
-    attachListeners();
+    syncRouteAndAttach();
   });
 
   observer.observe(document.documentElement, {
@@ -428,15 +489,8 @@
     attributeFilter: ['readonly', 'disabled'],
   });
 
-  // Fallback poll in case autofill populates values without firing input events immediately
-  const startTime = Date.now();
-  const poll = setInterval(() => {
-    attachListeners();
-    if (lastSubmittedOtp || Date.now() - startTime > 30000) {
-      clearInterval(poll);
-    }
-  }, 250);
-
-  document.addEventListener('DOMContentLoaded', attachListeners, { once: true });
-  window.addEventListener('load', attachListeners, { once: true });
+  syncRouteAndAttach();
+  document.addEventListener('DOMContentLoaded', syncRouteAndAttach, { once: true });
+  window.addEventListener('load', syncRouteAndAttach, { once: true });
+  window.addEventListener('popstate', syncRouteAndAttach);
 })();
