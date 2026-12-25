@@ -1,10 +1,17 @@
 // ==UserScript==
 // @name         Neptun Uni-Pannon Auto-Fill & Auto-Login
 // @namespace    https://neptun-ws01.uni-pannon.hu/
-// @version      2.1.0
+// @version      2.1.1
+// @author       pergo
 // @description  Removes readonly="true" on Neptun's username field so Firefox Password Manager autofills on page load, submits login, and automatically generates, fills, and submits the 6-digit TOTP code via WebCrypto.
+// @homepageURL  https://github.com/Pergo911/neptun-autofill
+// @supportURL   https://github.com/Pergo911/neptun-autofill/issues
+// @downloadURL  https://raw.githubusercontent.com/Pergo911/neptun-autofill/main/neptun-autofill.user.js
+// @updateURL    https://raw.githubusercontent.com/Pergo911/neptun-autofill/main/neptun-autofill.user.js
+// @license      MIT
 // @match        https://neptun-ws01.uni-pannon.hu/hallgato*
 // @run-at       document-start
+// @noframes
 // @inject-into  content
 // @grant        GM_getValue
 // @grant        GM_setValue
