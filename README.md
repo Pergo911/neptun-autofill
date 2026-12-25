@@ -5,14 +5,13 @@ Violentmonkey userscript for `https://neptun-ws01.uni-pannon.hu/hallgato/login` 
 ## Files
 
 - [`neptun-autofill.user.js`](./neptun-autofill.user.js) — Unblocks username autofill, auto-submits autofilled credentials, focuses the 2FA prompt, and optionally generates & submits TOTP codes locally via WebCrypto.
-- [`firefox-open-source-login-autofill-extensions.md`](./firefox-open-source-login-autofill-extensions.md) — Research notes on open-source Firefox autofill/TOTP extensions.
 
 ## Setup
 
 1. Install [Violentmonkey](https://addons.mozilla.org/firefox/addon/violentmonkey/) in Firefox.
 2. Install the script: `https://raw.githubusercontent.com/Pergo911/neptun-autofill/main/neptun-autofill.user.js`
 3. Save your Neptun credentials in Firefox Password Manager (with default autofill enabled).
-4. *(Optional)* For automatic 2FA, open the login page, click the Violentmonkey icon → **Set Neptun TOTP secret**, paste your Base32 secret or `otpauth://totp/...` URI, and confirm the previewed code. Use **Verify** or **Clear** in the same menu anytime.
+4. _(Optional)_ For automatic 2FA, open the login page, click the Violentmonkey icon → **Set Neptun TOTP secret**, paste your Base32 secret or `otpauth://totp/...` URI, and confirm the previewed code. Use **Verify** or **Clear** in the same menu anytime.
 
 ## Security Note
 
